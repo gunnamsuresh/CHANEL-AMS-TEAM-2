@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q&A Chat Agent (Standalone)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-content {
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 80%;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+
+        .user-message .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot-message .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+            padding: 0 5px;
+        }
+
+        .user-message .message-time {
+            text-align: right;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            max-width: 80px;
+            margin-bottom: 20px;
+        }
+
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background: #999;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.7;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        #chatForm {
+            display: flex;
+            gap: 10px;
+        }
+
+        #userInput {
+            flex: 1;
+            padding: 14px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #userInput:focus {
+            border-color: #667eea;
+        }
+
+        #sendButton {
+            width: 50px;
+            height: 50px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #sendButton:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #sendButton:active {
+            transform: scale(0.95);
+        }
+
+        #sendButton:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .message-content {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>💬 Q&A Chat Agent</h1>
+            <p>Ask me anything! (Standalone Version - No Server Required)</p>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot-message">
+                <div class="message-content">
+                    <strong>Bot:</strong> Hello! I'm your Q&A assistant. How can I help you today?
+                </div>
+                <div class="message-time"></div>
+            </div>
+        </div>
+        
+        <div class="chat-input-container">
+            <form id="chatForm">
+                <input 
+                    type="text" 
+                    id="userInput" 
+                    placeholder="Type your question here..." 
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit" id="sendButton">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        class ChatApp {
+            constructor() {
+                this.chatMessages = document.getElementById('chatMessages');
+                this.chatForm = document.getElementById('chatForm');
+                this.userInput = document.getElementById('userInput');
+                this.sendButton = document.getElementById('sendButton');
+                
+                this.knowledgeBase = {
+                    // General questions
+                    'what is your name': 'I am a Q&A Chat Agent, designed to help answer your questions!',
+                    'what can you do': 'I can answer questions, provide information, and have conversations with you. Try asking me anything!',
+                    'how are you': 'I\'m doing great! Thanks for asking. How can I help you today?',
+                    'what is javascript': 'JavaScript is a high-level, interpreted programming language that is one of the core technologies of the World Wide Web.',
+                    'what is html': 'HTML (HyperText Markup Language) is the standard markup language for documents designed to be displayed in a web browser.',
+                    'what is css': 'CSS (Cascading Style Sheets) is a style sheet language used for describing the presentation of a document written in HTML.',
+                    'what is programming': 'Programming is the process of creating a set of instructions that tell a computer how to perform a task.',
+                    'who created you': 'I was created as a demonstration Q&A chat agent to showcase web development skills!',
+                    
+                    // SAP-related questions from Excel file
+                    'how to remove credit block from sales order': 'Use tcode VKM4 in SAP to remove Credit Block from sales orders',
+                    'remove credit block': 'Use tcode VKM4 in SAP to remove Credit Block from sales orders',
+                    'credit block': 'Use tcode VKM4 in SAP to remove Credit Block from sales orders',
+                    
+                    'why is schedule line not getting confirmed in sales order': 'Check status of the Sales Order at header level to see if there is a block. Check if the material used has correct grid. If the grid is old, system will not confirm the schedule lines',
+                    'schedule line not confirmed': 'Check status of the Sales Order at header level to see if there is a block. Check if the material used has correct grid. If the grid is old, system will not confirm the schedule lines',
+                    'schedule line': 'Check status of the Sales Order at header level to see if there is a block. Check if the material used has correct grid. If the grid is old, system will not confirm the schedule lines',
+                    
+                    'why delivery not dropped to axis': 'Check if promocode is maintained in ZSD_DEALNO table',
+                    'delivery not dropped': 'Check if promocode is maintained in ZSD_DEALNO table',
+                    'axis delivery': 'Check if promocode is maintained in ZSD_DEALNO table',
+                    
+                    'why delivery is not getting created': 'Check if there is delivery block',
+                    'delivery not created': 'Check if there is delivery block',
+                    'delivery block': 'Check if there is delivery block',
+                    
+                    'items are getting rejected in the orders with complete allocation cut': 'Check if there is sufficient quantities available in allocation in tcode ZALLALV',
+                    'complete allocation cut': 'Check if there is sufficient quantities available in allocation in tcode ZALLALV',
+                    'items rejected': 'Check if there is sufficient quantities available in allocation in tcode ZALLALV',
+                    
+                    // 5 Additional SAP questions
+                    'how to create sales order in sap': 'Use transaction code VA01 in SAP to create a new sales order. Enter the order type, sales organization, distribution channel, and division, then add customer and material details.',
+                    'create sales order': 'Use transaction code VA01 in SAP to create a new sales order. Enter the order type, sales organization, distribution channel, and division, then add customer and material details.',
+                    'va01': 'VA01 is the transaction code used to create sales orders in SAP SD module.',
+                    
+                    'how to check stock availability': 'Use transaction code MD04 or MMBE to check stock availability in SAP. MD04 shows stock/requirements list for a material, while MMBE displays stock overview by plant and storage location.',
+                    'stock availability': 'Use transaction code MD04 or MMBE to check stock availability in SAP. MD04 shows stock/requirements list for a material, while MMBE displays stock overview by plant and storage location.',
+                    'md04': 'MD04 is used to display stock/requirements list for materials in SAP.',
+                    
+                    'how to change sales order': 'Use transaction code VA02 to change an existing sales order in SAP. Enter the sales order number and make necessary modifications to header or item level data.',
+                    'change sales order': 'Use transaction code VA02 to change an existing sales order in SAP. Enter the sales order number and make necessary modifications to header or item level data.',
+                    'va02': 'VA02 is the transaction code used to change existing sales orders in SAP SD module.',
+                    
+                    'how to display sales order': 'Use transaction code VA03 to display a sales order in SAP. Enter the sales order number to view all details in display mode without making changes.',
+                    'display sales order': 'Use transaction code VA03 to display a sales order in SAP. Enter the sales order number to view all details in display mode without making changes.',
+                    'va03': 'VA03 is the transaction code used to display sales orders in SAP SD module in display-only mode.',
+                    
+                    'how to create delivery in sap': 'Use transaction code VL01N to create an outbound delivery in SAP. Enter the shipping point and selection date, then select the sales orders to create deliveries. You can also use VL10B for collective processing of multiple orders.',
+                    'create delivery': 'Use transaction code VL01N to create an outbound delivery in SAP. Enter the shipping point and selection date, then select the sales orders to create deliveries. You can also use VL10B for collective processing of multiple orders.',
+                    'vl01n': 'VL01N is the transaction code used to create outbound deliveries in SAP SD module.'
+                };
+                
+                this.init();
+            }
+            
+            init() {
+                this.chatForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleUserMessage();
+                });
+                
+                this.updateMessageTime();
+            }
+            
+            handleUserMessage() {
+                const message = this.userInput.value.trim();
+                
+                if (!message) return;
+                
+                this.addMessage(message, 'user');
+                this.userInput.value = '';
+                this.sendButton.disabled = true;
+                this.showTypingIndicator();
+                
+                setTimeout(() => {
+                    this.removeTypingIndicator();
+                    this.getBotResponse(message);
+                    this.sendButton.disabled = false;
+                    this.userInput.focus();
+                }, 1000 + Math.random() * 1000);
+            }
+            
+            addMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${sender}-message`;
+                
+                const messageContent = document.createElement('div');
+                messageContent.className = 'message-content';
+                messageContent.innerHTML = `<strong>${sender === 'user' ? 'You' : 'Bot'}:</strong> ${this.escapeHtml(text)}`;
+                
+                const messageTime = document.createElement('div');
+                messageTime.className = 'message-time';
+                messageTime.textContent = this.getCurrentTime();
+                
+                messageDiv.appendChild(messageContent);
+                messageDiv.appendChild(messageTime);
+                
+                this.chatMessages.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+            
+            showTypingIndicator() {
+                const typingDiv = document.createElement('div');
+                typingDiv.className = 'typing-indicator';
+                typingDiv.id = 'typingIndicator';
+                typingDiv.innerHTML = '<span></span><span></span><span></span>';
+                
+                this.chatMessages.appendChild(typingDiv);
+                this.scrollToBottom();
+            }
+            
+            removeTypingIndicator() {
+                const typingIndicator = document.getElementById('typingIndicator');
+                if (typingIndicator) {
+                    typingIndicator.remove();
+                }
+            }
+            
+            getBotResponse(userMessage) {
+                const response = this.generateResponse(userMessage.toLowerCase());
+                this.addMessage(response, 'bot');
+            }
+            
+            generateResponse(message) {
+                // Check knowledge base first
+                for (const [question, answer] of Object.entries(this.knowledgeBase)) {
+                    if (message.includes(question)) {
+                        return answer;
+                    }
+                }
+                
+                // Pattern-based responses
+                const responses = {
+                    greetings: [
+                        "Hello! How can I assist you today?",
+                        "Hi there! What would you like to know?",
+                        "Hey! I'm here to help. What's your question?"
+                    ],
+                    farewell: [
+                        "Goodbye! Feel free to come back if you have more questions.",
+                        "See you later! Have a great day!",
+                        "Bye! Don't hesitate to return if you need help."
+                    ],
+                    thanks: [
+                        "You're welcome! Happy to help!",
+                        "My pleasure! Let me know if you need anything else.",
+                        "Glad I could help! Feel free to ask more questions."
+                    ],
+                    help: [
+                        "I'm here to answer your questions! Try asking me about JavaScript, HTML, CSS, or programming in general.",
+                        "You can ask me about various topics. What would you like to know?",
+                        "I'm a Q&A assistant. Ask me anything and I'll do my best to help!"
+                    ],
+                    default: [
+                        "That's an interesting question! While I may not have all the answers, I'm here to help.",
+                        "I understand your question. Could you provide more details or try rephrasing?",
+                        "Great question! Try asking me about web development topics like JavaScript, HTML, or CSS.",
+                        "I'm still learning! Try asking me about programming, web development, or general questions."
+                    ]
+                };
+                
+                if (/^(hi|hello|hey|greetings|good morning|good afternoon|good evening)/i.test(message)) {
+                    return this.getRandomResponse(responses.greetings);
+                }
+                
+                if (/(bye|goodbye|see you|farewell)/i.test(message)) {
+                    return this.getRandomResponse(responses.farewell);
+                }
+                
+                if (/(thank|thanks|appreciate)/i.test(message)) {
+                    return this.getRandomResponse(responses.thanks);
+                }
+                
+                if (/(help|what can you do|how do you work)/i.test(message)) {
+                    return this.getRandomResponse(responses.help);
+                }
+                
+                return this.getRandomResponse(responses.default);
+            }
+            
+            getRandomResponse(responses) {
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+            
+            getCurrentTime() {
+                const now = new Date();
+                return now.toLocaleTimeString('en-US', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+            }
+            
+            updateMessageTime() {
+                const times = document.querySelectorAll('.message-time');
+                times.forEach(time => {
+                    if (!time.textContent) {
+                        time.textContent = this.getCurrentTime();
+                    }
+                });
+            }
+            
+            scrollToBottom() {
+                this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+            
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new ChatApp();
+        });
+    </script>
+</body>
+</html>
